@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>QTEA-RAG · Claim verification</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f6fb;
+      --panel: #fff;
+      --text: #172033;
+      --muted: #64748b;
+      --border: #dce3ed;
+      --accent: #4568d4;
+      --support: #16834b;
+      --refute: #c43b45;
+      --conflict: #bd7800;
+      --neutral: #788397;
+      --bar-neutral: #8c96a8;
+      --shadow: 0 12px 30px rgb(22 34 56 / 7%);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #10141d;
+        --panel: #191f2b;
+        --text: #edf2fb;
+        --muted: #a3aec0;
+        --border: #30394a;
+        --accent: #90a9ff;
+        --support: #55d28b;
+        --refute: #ff777f;
+        --conflict: #ffc15a;
+        --neutral: #aab4c5;
+        --bar-neutral: #6f7a8d;
+        --shadow: 0 12px 30px rgb(0 0 0 / 18%);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main { width: min(100% - 32px, 980px); margin: 0 auto; padding: 38px 0 64px; }
+    header { margin-bottom: 26px; }
+    h1 { margin: 0 0 7px; font-size: clamp(1.7rem, 5vw, 2.4rem); letter-spacing: -.035em; }
+    h2 { font-size: 1.3rem; margin: 0; }
+    p { margin: 0; }
+    .subtitle, .muted { color: var(--muted); }
+    .panel, .evidence-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+    .panel { padding: clamp(18px, 4vw, 28px); }
+    label { display: block; font-weight: 650; margin-bottom: 9px; }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      padding: 13px 14px;
+      font: inherit;
+    }
+    textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 18px;
+      margin-top: 13px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+    }
+    @media (prefers-color-scheme: dark) { button { color: #111827; } }
+    button:disabled { opacity: .65; cursor: wait; }
+    .message { min-height: 1.5em; margin-top: 10px; color: var(--refute); }
+    #results { margin-top: 24px; }
+    .summary-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-weight: 750;
+      font-size: .9rem;
+      color: #fff;
+      background: var(--neutral);
+    }
+    .badge.supported { background: var(--support); }
+    .badge.refuted { background: var(--refute); }
+    .badge.conflicting { background: var(--conflict); color: #211700; }
+    .badge.insufficient { background: var(--neutral); }
+    .summary-meta { color: var(--muted); }
+    .explanation { margin: 0 0 16px; }
+    .signals { display: flex; flex-wrap: wrap; gap: 8px; }
+    .signal { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+    .evidence-title { margin: 25px 0 12px; }
+    .evidence-list { display: grid; gap: 13px; }
+    .evidence-card { padding: 18px; transition: opacity .15s ease; }
+    .evidence-card.below { opacity: .56; }
+    .evidence-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .publisher { font-weight: 750; }
+    .metrics { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: .9rem; }
+    .evidence-text { margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .temporal { color: var(--muted); font-size: .9rem; }
+    .nli-labels { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .82rem; margin: 12px 0 5px; }
+    .bar { display: flex; width: 100%; height: 12px; overflow: hidden; border-radius: 20px; background: var(--bg); }
+    .bar span { height: 100%; }
+    .bar-entailment { background: var(--support); }
+    .bar-neutral { background: var(--bar-neutral); }
+    .bar-contradiction { background: var(--refute); }
+    a { color: var(--accent); overflow-wrap: anywhere; }
+    .cluster-tag { font-size: .82rem; border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px; }
+    .loading { color: var(--muted); padding: 18px 0; }
+    @media (max-width: 560px) {
+      main { width: min(100% - 22px, 980px); padding-top: 24px; }
+      .evidence-card { padding: 14px; }
+      .summary-head { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>QTEA-RAG</h1>
+      <p class="subtitle">Live GNews search with temporal and source-independence-aware claim verification.</p>
+    </header>
+    <section class="panel" aria-labelledby="claim-label">
+      <form id="verify-form">
+        <label id="claim-label" for="claim">Claim to verify</label>
+        <textarea id="claim" name="claim" required maxlength="2000" placeholder="Enter a factual claim, including the relevant time period when known..."></textarea>
+        <button id="submit" type="submit">Verify claim</button>
+        <p class="muted">The claim is sent to GNews to search for current English-language articles. The sample corpus is not used for verification.</p>
+        <p id="message" class="message" role="alert"></p>
+      </form>
+    </section>
+    <section id="results" aria-live="polite"></section>
+  </main>
+  <script>
+    const form = document.getElementById("verify-form");
+    const claimInput = document.getElementById("claim");
+    const button = document.getElementById("submit");
+    const message = document.getElementById("message");
+    const results = document.getElementById("results");
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+    function percent(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? `${(number * 100).toFixed(1)}%` : "0.0%";
+    }
+    function safeUrl(value) {
+      try {
+        const url = new URL(String(value ?? ""));
+        return url.protocol === "http:" || url.protocol === "https:" ? url.href : "#";
+      } catch {
+        return "#";
+      }
+    }
+    function renderEvidence(item) {
+      const nli = item.nli || {};
+      const entailment = Math.max(0, Number(nli.entailment) || 0);
+      const neutral = Math.max(0, Number(nli.neutral) || 0);
+      const contradiction = Math.max(0, Number(nli.contradiction) || 0);
+      const clusterName = item.repeated_reporting
+        ? `Repeated reporting · ${item.cluster_id}`
+        : `Independent cluster · ${item.cluster_id}`;
+      const belowText = item.below_relevance_cutoff ? " · below relevance cutoff" : "";
+      return `<article class="evidence-card${item.below_relevance_cutoff ? " below" : ""}">
+        <div class="evidence-top">
+          <div><span class="publisher">${escapeHtml(item.publisher)}</span>
+            <span class="muted"> · ${escapeHtml(item.date || "Date unknown")}</span></div>
+          <span class="cluster-tag">${escapeHtml(clusterName)}</span>
+        </div>
+        <div class="metrics">
+          <span>Cosine relevance: ${percent(item.relevance)}</span>
+          <span>Temporal weight: ${percent(item.temporal_weight)}${escapeHtml(belowText)}</span>
+        </div>
+        <p class="temporal">${escapeHtml(item.temporal_note)}</p>
+        <p class="evidence-text">${escapeHtml(item.text)}</p>
+        <div class="nli-labels">
+          <span>Entailment ${percent(entailment)}</span>
+          <span>Neutral ${percent(neutral)}</span>
+          <span>Contradiction ${percent(contradiction)}</span>
+        </div>
+        <div class="bar" role="img" aria-label="Entailment ${percent(entailment)}, neutral ${percent(neutral)}, contradiction ${percent(contradiction)}">
+          <span class="bar-entailment" style="width:${Math.min(100, entailment * 100)}%"></span>
+          <span class="bar-neutral" style="width:${Math.min(100, neutral * 100)}%"></span>
+          <span class="bar-contradiction" style="width:${Math.min(100, contradiction * 100)}%"></span>
+        </div>
+        <p class="muted">${item.included_in_decision ? "Used as this cluster's representative vote." : "Not counted as a separate independent vote."}</p>
+        <a href="${escapeHtml(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer">Open source</a>
+      </article>`;
+    }
+    function renderResult(payload) {
+      const result = payload.result;
+      const decisionClass = String(result.decision || "Insufficient").toLowerCase();
+      const shares = result.signal_totals?.shares || {};
+      const evidence = Array.isArray(result.evidence) ? result.evidence : [];
+      results.innerHTML = `<section class="panel">
+        <div class="summary-head">
+          <span class="badge ${escapeHtml(decisionClass)}">${escapeHtml(result.decision)}</span>
+          <span class="summary-meta">Confidence: ${percent(result.confidence)}</span>
+          <span class="summary-meta">${result.abstained ? "Abstained" : "Verdict issued"}</span>
+        </div>
+        <p class="explanation">${escapeHtml(result.explanation)}</p>
+        <p class="muted">Independent relevant sources: ${escapeHtml(result.independent_source_count)}</p>
+        <div class="signals">
+          <span class="signal">Support: ${percent(shares.entailment)}</span>
+          <span class="signal">Neutral: ${percent(shares.neutral)}</span>
+          <span class="signal">Refute: ${percent(shares.contradiction)}</span>
+        </div>
+      </section>
+      <h2 class="evidence-title">Retrieved evidence (${evidence.length})</h2>
+      <div class="evidence-list">${evidence.map(renderEvidence).join("") || "<p class='muted'>No passages were retrieved.</p>"}</div>`;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.textContent = "";
+      results.innerHTML = "";
+      const claim = claimInput.value.trim();
+      if (!claim) {
+        message.textContent = "Enter a claim before submitting.";
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "Verifying…";
+      results.innerHTML = '<p class="loading">Retrieving evidence and assessing each passage…</p>';
+      try {
+        const response = await fetch("/api/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ claim, top_k: 8 })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          const detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+          throw new Error(detail || `Request failed (${response.status})`);
+        }
+        renderResult(data);
+      } catch (error) {
+        results.innerHTML = "";
+        message.textContent = error instanceof Error ? error.message : "Verification failed.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Verify claim";
+      }
+    });
+  </script>
+</body>
+</html>

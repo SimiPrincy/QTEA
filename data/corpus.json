@@ -1,0 +1,60 @@
+[
+  {
+    "id": "sample-001",
+    "publisher": "Example Public Health Desk",
+    "url": "https://health.example.org/reports/maternal-indicators",
+    "date": "2023-08-14",
+    "text": "SAMPLE: A fictional 2023 regional health summary says that maternal mortality indicators vary substantially between countries and that comparisons depend on the measurement period and definition used."
+  },
+  {
+    "id": "sample-002",
+    "publisher": "Example Data Review",
+    "url": "https://data.example.net/briefs/global-rates-2023",
+    "date": "2023-11-02",
+    "original_source": "example-data-review-2023",
+    "text": "SAMPLE: This fictional data review reports that, among the countries in its illustrative 2023 comparison, Kenya's estimated maternal mortality ratio was not among the five highest. The article cautions that estimates differ by source."
+  },
+  {
+    "id": "sample-003",
+    "publisher": "Example News Wire",
+    "url": "https://wire.example.com/health/estimate-roundup",
+    "date": "2023-11-05",
+    "original_source": "example-data-review-2023",
+    "text": "SAMPLE: A fictional wire story repeats the Example Data Review's illustrative 2023 estimate that Kenya was not among the five countries with the highest maternal mortality ratio, noting that the figures are estimates."
+  },
+  {
+    "id": "sample-004",
+    "publisher": "Example Archive",
+    "url": "https://archive.example.edu/health/2015-table",
+    "date": "2015-06-20",
+    "text": "SAMPLE: An old fictional table from 2015 ranks countries using a historical maternal mortality estimate. It describes the table as a snapshot and says it should not be treated as a current ranking."
+  },
+  {
+    "id": "sample-005",
+    "publisher": "Example Policy Journal",
+    "url": "https://policy.example.org/indicators/definitions",
+    "date": "2024-02-10",
+    "text": "SAMPLE: A fictional policy explainer distinguishes maternal mortality ratios from lifetime risk and from the absolute number of maternal deaths. It says that a claim about a high rate needs a named indicator, comparison group, and year."
+  },
+  {
+    "id": "sample-006",
+    "publisher": "Example Travel Bulletin",
+    "url": "https://travel.example.info/east-africa",
+    "date": "2024-03-01",
+    "text": "SAMPLE: A fictional travel bulletin discusses regional flight schedules, airport services, and seasonal visitor demand in East Africa."
+  },
+  {
+    "id": "sample-007",
+    "publisher": "Example Science Notes",
+    "url": "https://science.example.io/field-notes",
+    "date": "2022-09-18",
+    "text": "SAMPLE: A fictional science note explains how rainfall measurements are collected at weather stations and why drought monitoring uses several indicators."
+  },
+  {
+    "id": "sample-008",
+    "publisher": "Example Community Desk",
+    "url": "https://community.example.co.ke/health-questions",
+    "date": "2023-04-04",
+    "text": "SAMPLE: A fictional community article says readers asked about maternal care access in Kenya, but it does not provide a national mortality rate, a global ranking, or a numerical comparison."
+  }
+]

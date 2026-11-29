@@ -12,7 +12,7 @@ RUN python -m pip install --upgrade pip && \
     python -m pip install --no-cache-dir \
       torch==2.7.0+cpu \
       --extra-index-url https://download.pytorch.org/whl/cpu && \
-    grep -v '^torch==' requirements.txt > /tmp/requirements-no-torch.txt && \
+    grep -v '^torch' requirements.txt > /tmp/requirements-no-torch.txt && \
     python -m pip install --no-cache-dir -r /tmp/requirements-no-torch.txt && \
     python -m pip install --no-cache-dir --no-deps --force-reinstall \
       torch==2.7.0+cpu \

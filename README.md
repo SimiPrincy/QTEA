@@ -18,10 +18,13 @@ Use Python 3.11 or 3.12. Python 3.14 does not have a compatible
 downloads the dense retrieval and NLI model weights and may take several
 minutes. The NLI model uses a CUDA GPU when available and otherwise runs on CPU.
 
-Live verification requires a GNews API key. Create one at
-[gnews.io](https://gnews.io/) and set it in the server environment before
-starting the app. The key is read from `GNEWS_API_KEY`; do not commit it to the
-repository. Each submitted claim is sent to GNews as a search query.
+Recent verification uses the free, keyless GDELT DOC API. When the claim
+contains a year, the app also searches GDELT's historical Global Knowledge
+Graph (GKG) through BigQuery and fetches the corresponding public article pages
+for readable text. Historical searches therefore need a Google Cloud project
+with BigQuery enabled and Application Default Credentials configured. BigQuery
+may incur usage charges; each historical query has a default 10 GB bytes-billed
+limit.
 
 ```bash
 python3.12 -m venv .venv312
@@ -29,12 +32,23 @@ source .venv312/bin/activate
 python --version
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-export GNEWS_API_KEY="your-gnews-api-key"
+export GDELT_BIGQUERY_PROJECT="your-google-cloud-project-id"
+gcloud auth application-default login
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 Confirm the version printed after activation is Python 3.12.x. On Debian/Ubuntu,
 if `venv` or `ensurepip` is missing, install `python3.12-venv` first.
+Before using historical search, enable the BigQuery API for the project and
+ensure its billing setup is active. `GOOGLE_APPLICATION_CREDENTIALS` can point
+to a service-account JSON file in hosted environments; never commit that file.
+Recent GDELT DOC searches need no Google credentials.
+
+Alternatively, put `GDELT_BIGQUERY_PROJECT=your-google-cloud-project-id` in
+the repository-root `.env` file. Local ADC credentials are still required for
+historical queries; the old `GNEWS_API_KEY` setting is no longer used.
+If a year query exceeds the default scan cap, set `GDELT_MAX_BYTES_BILLED` to a
+higher byte count only if you accept the corresponding BigQuery cost.
 
 Open [http://localhost:8000](http://localhost:8000). API documentation is
 available at [http://localhost:8000/docs](http://localhost:8000/docs).
@@ -49,22 +63,26 @@ curl -X POST http://localhost:8000/api/verify \
   -d '{"claim":"Kenya had one of the highest maternal mortality rates in 2023","top_k":8}'
 ```
 
-Verification searches GNews for English-language articles about the claim,
-then runs hybrid retrieval and NLI arbitration over those live results only.
-The response contains the decision (`Supported`, `Refuted`, `Conflicting`, or
-`Insufficient`), confidence, abstention state, weighted signal totals, the
-independent relevant-source count, and retrieved passages with their NLI scores,
-temporal notes, and source-cluster labels. Cosine relevance below `0.25` is
-shown in the results but excluded from the decision. This integration requests
-up to 10 articles per claim. GNews' free plan has a 12-hour freshness delay and
-limits article content to 250 characters; paid-plan availability and quotas differ.
-If GNews returns no usable articles, the system returns an `Insufficient`
-decision instead of falling back to the sample corpus.
+Verification searches GDELT DOC's recent rolling window. If the claim contains
+a year from 2015 onward, it also queries the historical GDELT GKG dataset in
+BigQuery for that year, then attempts to fetch readable text from the source
+article URLs. The response contains the decision (`Supported`, `Refuted`,
+`Conflicting`, or `Insufficient`), confidence, abstention state, weighted
+signal totals, the independent relevant-source count, and retrieved passages
+with their NLI scores, temporal notes, and source-cluster labels. Cosine
+relevance below `0.25` is shown in the results but excluded from the decision.
+GDELT DOC covers a rolling three-month window; GKG archive records begin in
+February 2015 and contain
+article metadata, not article text. Historical search consequently needs
+BigQuery credentials and accessible publisher pages. Inaccessible pages are
+not treated as claim evidence. No results produce an `Insufficient` verdict.
+Historical lookup is limited to three distinct years per claim.
 
-`GET /health` reports whether `GNEWS_API_KEY` is configured. Verification
-returns HTTP 503 when it is missing, and HTTP 502 for an upstream API/network
-failure. `GET /api/corpus` and `POST /api/corpus` remain available for managing
-the sample corpus, but those passages are not used in live verification.
+`GET /health` reports whether historical BigQuery search is configured.
+Year-specific verification returns HTTP 503 if the project or credentials are
+missing and HTTP 502 for an upstream/API failure. `GET /api/corpus` and
+`POST /api/corpus` remain available for managing the bundled sample corpus, but
+those passages are not used for live verification.
 
 ### Inspect or add passages
 
@@ -82,9 +100,8 @@ An `id` is optional and generated when omitted. Provide `publisher`, `url`, and
 runtime additions to `data/corpus.json`. The corpus file must be a JSON array
 with the same passage fields.
 
-`GET /health` reports service/model startup state and corpus size. Corpus
-additions rebuild the stored corpus index, but live verification continues to
-use GNews search results only.
+Corpus additions rebuild the stored corpus index, but live verification
+continues to use GDELT results only.
 
 ## Docker and Hugging Face Spaces
 
@@ -94,13 +111,18 @@ expected by Hugging Face Spaces' Docker SDK.
 
 ```bash
 docker build -t qtea-rag .
-export GNEWS_API_KEY="your-gnews-api-key"
-docker run --rm -p 7860:7860 -e GNEWS_API_KEY qtea-rag
+export GDELT_BIGQUERY_PROJECT="your-google-cloud-project-id"
+docker run --rm -p 7860:7860 \
+  -e GDELT_BIGQUERY_PROJECT \
+  -e GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/google-credentials.json \
+  -v "$HOME/google-credentials.json:/run/secrets/google-credentials.json:ro" \
+  qtea-rag
 ```
 
 For a GPU deployment, use an appropriate CUDA-enabled PyTorch environment
-instead of the CPU image. On Hugging Face Spaces, add `GNEWS_API_KEY` as a
-Space secret in the settings; do not bake it into the image.
+instead of the CPU image. Configure Google Application Default Credentials for
+the runtime identity to enable historical queries. Recent DOC search works
+without BigQuery setup; never bake credentials into the image.
 
 ## Optional Google Colab
 
@@ -118,11 +140,12 @@ additions to the sample corpus are not persisted when the Colab runtime stops.
 ```
 
 ```python
-# Cell 2: enter the API key without displaying or saving it in notebook output.
-import getpass
+# Cell 2: authenticate to Google Cloud for historical BigQuery searches.
 import os
+from google.colab import auth
 
-os.environ["GNEWS_API_KEY"] = getpass.getpass("GNews API key: ")
+auth.authenticate_user()
+os.environ["GDELT_BIGQUERY_PROJECT"] = input("Google Cloud project ID: ").strip()
 ```
 
 ```python
@@ -177,10 +200,15 @@ print("Open:", public_url)
 
 ## Assumptions and limitations
 
-- Verification uses GNews live search results only; the bundled sample corpus
-  remains available through the corpus endpoints but is excluded from verdicts.
-- Claims are sent to GNews for article search. The application does not persist
-  the API key or write it to the repository.
+- Recent retrieval uses the GDELT DOC API, which searches a rolling
+  three-month period. Year-specific queries also use the historical GDELT GKG
+  BigQuery dataset, available from February 2015 onward.
+- Historical search requires a Google Cloud project and credentials. Queries
+  are bounded to one claim year and capped at 10 GB processed by default;
+  Google Cloud may charge for BigQuery usage.
+- GKG stores article metadata rather than full text. The app attempts to fetch
+  article pages and excludes historical entries when readable text is
+  unavailable. Publisher sites may block access or remove older stories.
 - `date` should be a year or date string containing the publication year.
 - Same-domain, same-`original_source`/`id`, or near-duplicate passages are
   treated as one reporting cluster. The strongest relevant passage represents
@@ -191,5 +219,5 @@ print("Open:", public_url)
 - NLI probabilities and retrieval relevance are model signals, not guarantees
   of factual accuracy. Review evidence and improve the corpus before using the
   system for consequential verification.
-- Live retrieval is English-only. The application does not implement source
-  graphs, trend analysis, or LLM-generated explanations.
+- The application does not implement source graphs, trend analysis, or
+  LLM-generated explanations.

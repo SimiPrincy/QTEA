@@ -133,14 +133,14 @@
   <main>
     <header>
       <h1>QTEA-RAG</h1>
-      <p class="subtitle">Live GNews search with temporal and source-independence-aware claim verification.</p>
+      <p class="subtitle">Recent GDELT search plus historical GKG archive evidence for careful claim verification.</p>
     </header>
     <section class="panel" aria-labelledby="claim-label">
       <form id="verify-form">
         <label id="claim-label" for="claim">Claim to verify</label>
         <textarea id="claim" name="claim" required maxlength="2000" placeholder="Enter a factual claim, including the relevant time period when known..."></textarea>
         <button id="submit" type="submit">Verify claim</button>
-        <p class="muted">The claim is sent to GNews to search for current English-language articles. The sample corpus is not used for verification.</p>
+        <p class="muted">Year-specific claims also query GDELT's historical archive through your configured Google Cloud project.</p>
         <p id="message" class="message" role="alert"></p>
       </form>
     </section>

@@ -9,3 +9,6 @@ numpy<2
 sentencepiece==0.2.0
 protobuf==6.30.2
 httpx==0.28.1
+python-dotenv==1.2.4
+google-cloud-bigquery==3.38.0
+trafilatura==2.0.0

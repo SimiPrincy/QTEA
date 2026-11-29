@@ -24,13 +24,17 @@ starting the app. The key is read from `GNEWS_API_KEY`; do not commit it to the
 repository. Each submitted claim is sent to GNews as a search query.
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+python --version
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 export GNEWS_API_KEY="your-gnews-api-key"
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
+
+Confirm the version printed after activation is Python 3.12.x. On Debian/Ubuntu,
+if `venv` or `ensurepip` is missing, install `python3.12-venv` first.
 
 Open [http://localhost:8000](http://localhost:8000). API documentation is
 available at [http://localhost:8000/docs](http://localhost:8000/docs).
